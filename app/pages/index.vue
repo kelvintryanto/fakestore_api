@@ -1,3 +1,9 @@
+<script setup>
+definePageMeta({
+  middleware: "auth",
+});
+</script>
+
 <template>
   <div class="space-y-4">
     <h2 class="text-xl font-semibold text-gray-800">

@@ -40,7 +40,7 @@ defineProps({
           >
             {{ header }}
           </th>
-          <th v-if="enableActions" class="border px-2 py-1">Actions</th>
+          <th v-if="enableActions" class="border px-2 py-1"></th>
         </tr>
       </thead>
       <tbody>

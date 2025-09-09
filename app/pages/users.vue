@@ -1,4 +1,8 @@
 <script setup>
+definePageMeta({
+  middleware: "auth",
+});
+
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import BaseTable from "~/components/BaseTable.vue";
 
