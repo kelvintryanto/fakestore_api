@@ -5,11 +5,19 @@ definePageMeta({
 
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import BaseTable from "~/components/BaseTable.vue";
+import UserModal from "~/components/UserModal.vue";
 
 const users = ref([]);
 const loading = ref(true);
 const error = ref(null);
 const activeDropdown = ref(null);
+
+// Modal State
+const isModalOpen = ref(false);
+const modalMode = ref("create");
+const modalTitle = ref("");
+const selectedUser = ref({});
+const modalError = ref(null);
 
 onMounted(async () => {
   try {
@@ -25,7 +33,6 @@ onMounted(async () => {
 
 // Detect click outside dropdown
 function handleClickOutside(event) {
-  // Jika dropdown aktif dan klik bukan pada tombol/dropdown
   if (
     activeDropdown.value !== null &&
     !event.target.closest(".dropdown-action")
@@ -34,27 +41,79 @@ function handleClickOutside(event) {
   }
 }
 
-onMounted(() => {
-  document.addEventListener("click", handleClickOutside);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener("click", handleClickOutside);
-});
+onMounted(() => document.addEventListener("click", handleClickOutside));
+onBeforeUnmount(() =>
+  document.removeEventListener("click", handleClickOutside)
+);
 
 function toggleDropdown(id) {
   activeDropdown.value = activeDropdown.value === id ? null : id;
 }
 
-function viewDetail(user) {
-  alert(`Detail User: ${user.username}`);
+function openModal(mode, user = null) {
+  modalMode.value = mode;
+  modalTitle.value =
+    mode === "create"
+      ? "Create User"
+      : mode === "edit"
+      ? "Edit User"
+      : mode === "detail"
+      ? "User Detail"
+      : "Delete User";
+
+  if (user) {
+    selectedUser.value = JSON.parse(JSON.stringify(user));
+  } else {
+    selectedUser.value = {
+      id: users.value.length + 1,
+      username: "",
+      email: "",
+      password: "",
+      name: { firstname: "" },
+      address: { city: "" },
+    };
+  }
+
+  isModalOpen.value = true;
 }
 
-function editUser(user) {
-  alert(`Edit User: ${user.username}`);
-}
+async function handleSubmit(user) {
+  modalError.value = null;
 
-function deleteUser(user) {
-  alert(`Delete User: ${user.username}`);
+  try {
+    if (modalMode.value === "create") {
+      const res = await fetch("https://fakestoreapi.com/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(user),
+      });
+      if (!res.ok) throw new Error("Failed to create user");
+      users.value.push(user);
+    }
+
+    if (modalMode.value === "edit") {
+      const res = await fetch(`https://fakestoreapi.com/users/${user.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(user),
+      });
+      if (!res.ok) throw new Error("Failed to update user");
+      const idx = users.value.findIndex((u) => u.id === user.id);
+      if (idx !== -1) users.value[idx] = user;
+    }
+
+    if (modalMode.value === "delete") {
+      const res = await fetch(`https://fakestoreapi.com/users/${user.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to delete user");
+      users.value = users.value.filter((u) => u.id !== user.id);
+    }
+
+    isModalOpen.value = false;
+  } catch (err) {
+    modalError.value = err.message;
+  }
 }
 </script>
 
@@ -78,7 +137,7 @@ function deleteUser(user) {
       <template #create>
         <button
           class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
-          @click="alert('Create User')"
+          @click="openModal('create')"
         >
           + Create User
         </button>
@@ -100,19 +159,19 @@ function deleteUser(user) {
           >
             <button
               class="block w-full px-3 py-1 text-left hover:bg-gray-100"
-              @click="viewDetail(row)"
+              @click="openModal('detail', row)"
             >
               View
             </button>
             <button
               class="block w-full px-3 py-1 text-left hover:bg-gray-100"
-              @click="editUser(row)"
+              @click="openModal('edit', row)"
             >
               Edit
             </button>
             <button
               class="block w-full px-3 py-1 text-left text-red-600 hover:bg-gray-100"
-              @click="deleteUser(row)"
+              @click="openModal('delete', row)"
             >
               Delete
             </button>
@@ -120,5 +179,16 @@ function deleteUser(user) {
         </div>
       </template>
     </BaseTable>
+
+    <!-- Modal -->
+    <UserModal
+      :isOpen="isModalOpen"
+      :mode="modalMode"
+      :title="modalTitle"
+      :form="selectedUser"
+      :error="modalError"
+      @close="isModalOpen = false"
+      @submit="handleSubmit"
+    />
   </div>
 </template>
