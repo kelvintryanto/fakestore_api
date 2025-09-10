@@ -1,124 +1,183 @@
+<script setup>
+import { ref, watch } from "vue";
+
+const props = defineProps({
+  type: String, // view, create, edit, delete
+  product: Object,
+});
+const emit = defineEmits(["close", "create", "edit", "delete"]);
+
+const localProduct = ref({
+  id: null,
+  title: "",
+  price: "",
+  description: "",
+  category: "",
+  image: "",
+});
+
+watch(
+  () => props.product,
+  (newVal) => {
+    if (props.type === "edit" && newVal) {
+      localProduct.value = { ...newVal };
+    } else if (props.type === "create") {
+      localProduct.value = {
+        id: useNextId(props.product),
+        title: "",
+        price: "",
+        description: "",
+        category: "",
+        image: "",
+      };
+    }
+  },
+  { deep: true }
+);
+
+function handleSubmit() {
+  if (
+    !localProduct.value.title ||
+    !localProduct.value.price ||
+    !localProduct.value.description ||
+    !localProduct.value.category ||
+    !localProduct.value.image
+  ) {
+    alert("All fields are required!");
+    return;
+  }
+
+  if (props.type === "create") emit("create", { ...localProduct.value });
+  if (props.type === "edit") emit("edit", { ...localProduct.value });
+}
+</script>
+
 <template>
   <div
-    v-if="isOpen"
-    class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+    class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
   >
-    <div
-      class="bg-white p-6 rounded-xl shadow-xl w-[28rem] max-h-[90vh] overflow-y-auto"
-    >
-      <h2 class="text-xl font-bold mb-4">{{ title }}</h2>
+    <div class="bg-white p-6 rounded shadow-lg w-96 relative">
+      <!-- Close -->
+      <button
+        class="absolute top-2 right-2 text-gray-500 hover:text-black"
+        @click="emit('close')"
+      >
+        ✖
+      </button>
 
-      <!-- Detail -->
-      <div v-if="mode === 'detail'">
-        <img
-          :src="form.image"
-          alt="product image"
-          class="w-32 h-32 object-contain mb-2 mx-auto"
-        />
-        <p><b>ID:</b> {{ form.id }}</p>
-        <p><b>Title:</b> {{ form.title }}</p>
-        <p><b>Price:</b> ${{ form.price }}</p>
-        <p><b>Category:</b> {{ form.category }}</p>
-        <p><b>Description:</b> {{ form.description }}</p>
-      </div>
-
-      <!-- Delete -->
-      <div v-else-if="mode === 'delete'">
-        <p>
-          Apakah Anda yakin ingin menghapus product
-          <b>{{ form.title }}</b
-          >?
-        </p>
-      </div>
+      <!-- View -->
+      <template v-if="type === 'view' && product">
+        <h3 class="text-xl font-bold mb-4">View Product</h3>
+        <p><strong>ID:</strong> {{ product.id }}</p>
+        <p><strong>Title:</strong> {{ product.title }}</p>
+        <p><strong>Price:</strong> ${{ product.price }}</p>
+        <p><strong>Description:</strong> {{ product.description }}</p>
+        <p><strong>Category:</strong> {{ product.category }}</p>
+        <div class="mt-2">
+          <img
+            :src="product.image"
+            alt="Product Image"
+            class="w-40 h-40 object-contain border"
+          />
+        </div>
+      </template>
 
       <!-- Create / Edit -->
-      <div v-else>
-        <input
-          v-model="form.title"
-          placeholder="Title"
-          class="border px-2 py-1 w-full mb-2"
-        />
-        <input
-          v-model.number="form.price"
-          type="number"
-          step="0.01"
-          placeholder="Price"
-          class="border px-2 py-1 w-full mb-2"
-        />
-        <input
-          v-model="form.category"
-          placeholder="Category"
-          class="border px-2 py-1 w-full mb-2"
-        />
-        <input
-          v-model="form.image"
-          placeholder="Image URL"
-          class="border px-2 py-1 w-full mb-2"
-        />
-        <textarea
-          v-model="form.description"
-          placeholder="Description"
-          rows="3"
-          class="border px-2 py-1 w-full mb-2"
-        ></textarea>
-      </div>
+      <template v-else-if="type === 'create' || type === 'edit'">
+        <h3 class="text-xl font-bold mb-4">
+          {{ type === "create" ? "Create Product" : "Edit Product" }}
+        </h3>
 
-      <p v-if="error" class="text-red-500 mt-2">{{ error }}</p>
+        <div class="mb-2">
+          <label class="block text-sm font-semibold">Title</label>
+          <input
+            v-model="localProduct.title"
+            placeholder="Product Title"
+            class="border px-2 py-1 w-full"
+          />
+        </div>
+        <div class="mb-2">
+          <label class="block text-sm font-semibold">Price</label>
+          <input
+            v-model="localProduct.price"
+            type="number"
+            step="0.01"
+            placeholder="Product Price"
+            class="border px-2 py-1 w-full"
+          />
+        </div>
+        <div class="mb-2">
+          <label class="block text-sm font-semibold">Description</label>
+          <textarea
+            v-model="localProduct.description"
+            placeholder="Product Description"
+            class="border px-2 py-1 w-full"
+          />
+        </div>
+        <div class="mb-2">
+          <label class="block text-sm font-semibold">Category</label>
+          <input
+            v-model="localProduct.category"
+            placeholder="Product Category"
+            class="border px-2 py-1 w-full"
+          />
+        </div>
+        <div class="mb-2">
+          <label class="block text-sm font-semibold">Image URL</label>
+          <input
+            v-model="localProduct.image"
+            placeholder="Product Image URL"
+            class="border px-2 py-1 w-full"
+          />
+        </div>
 
-      <!-- Buttons -->
-      <div class="flex justify-end gap-2 mt-4">
-        <button
-          v-if="mode !== 'detail'"
-          @click="emit('close')"
-          class="bg-gray-300 px-3 py-1 rounded hover:bg-gray-400"
-        >
-          Cancel
-        </button>
+        <!-- Preview -->
+        <div v-if="localProduct.image" class="mt-2">
+          <img
+            :src="localProduct.image"
+            alt="Preview"
+            class="w-40 h-40 object-contain border"
+          />
+        </div>
 
-        <button
-          v-if="mode === 'create'"
-          @click="emit('submit', form)"
-          class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
-        >
-          Create
-        </button>
+        <div class="flex gap-2 justify-end mt-4">
+          <button
+            class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600"
+            @click="handleSubmit"
+          >
+            {{ type === "create" ? "Create" : "Save" }}
+          </button>
+          <button
+            class="bg-gray-300 px-3 py-1 rounded hover:bg-gray-400"
+            @click="emit('close')"
+          >
+            Cancel
+          </button>
+        </div>
+      </template>
 
-        <button
-          v-if="mode === 'edit'"
-          @click="emit('submit', form)"
-          class="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600"
-        >
-          Update
-        </button>
-
-        <button
-          v-if="mode === 'detail'"
-          @click="emit('close')"
-          class="bg-gray-500 text-white px-3 py-1 rounded hover:bg-gray-600"
-        >
-          Close
-        </button>
-
-        <button
-          v-if="mode === 'delete'"
-          @click="emit('submit', form)"
-          class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600"
-        >
-          Delete
-        </button>
-      </div>
+      <!-- Delete -->
+      <template v-else-if="type === 'delete' && product">
+        <h3 class="text-xl font-bold mb-4 text-red-600">Delete Product</h3>
+        <p>
+          Are you sure you want to delete <b>{{ product.title }}</b
+          >?
+        </p>
+        <div class="flex gap-2 justify-end mt-4">
+          <button
+            class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600"
+            @click="emit('delete', product.id)"
+          >
+            Delete
+          </button>
+          <button
+            class="bg-gray-300 px-3 py-1 rounded hover:bg-gray-400"
+            @click="emit('close')"
+          >
+            Cancel
+          </button>
+        </div>
+      </template>
     </div>
   </div>
 </template>
-
-<script setup>
-const props = defineProps({
-  isOpen: Boolean,
-  mode: String, // 'create' | 'edit' | 'detail' | 'delete'
-  form: Object,
-  title: String,
-  error: String,
-});
-
-const emit = defineEmits(["close", "submit"]);
-</script>

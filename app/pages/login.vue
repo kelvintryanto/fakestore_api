@@ -12,6 +12,7 @@ definePageMeta({
 });
 
 const authToken = useCookie("authToken");
+const userId = useCookie("userId");
 
 const loginUser = async () => {
   try {
@@ -29,6 +30,9 @@ const loginUser = async () => {
       // Simpan token di cookie, expired 1 jam
       authToken.value = data.token;
       authToken.options = { maxAge: 60 * 60 };
+
+      userId.value = decodeUserId(data.token);
+      userId.options = { maxAge: 60 * 60 };
 
       router.push("/");
     } else {

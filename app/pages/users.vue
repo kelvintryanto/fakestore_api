@@ -65,7 +65,7 @@ function openModal(mode, user = null) {
     selectedUser.value = JSON.parse(JSON.stringify(user));
   } else {
     selectedUser.value = {
-      id: users.value.length + 1,
+      id: useNextId(users.value),
       username: "",
       email: "",
       password: "",
